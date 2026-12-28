@@ -1,0 +1,1 @@
+wallpaper=../zen/home.mp4

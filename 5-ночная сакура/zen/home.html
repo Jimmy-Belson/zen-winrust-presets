@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Главная</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  html, body { height: 100%; overflow: hidden; background: #220c18; color: #fff3f6; font: 16px "Segoe UI", system-ui, sans-serif }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 76% bottom }
+  body::after { content: ""; position: fixed; left: 0; bottom: 0; width: 46vw; height: 44vh; background: radial-gradient(ellipse at 0 100%, rgba(20, 4, 12, .82), rgba(20, 4, 12, .5) 45%, transparent 72%); pointer-events: none }
+  main { z-index: 1; position: fixed; left: 5vw; bottom: 6vh; width: min(440px, 86vw) }
+  time { display: block; font-size: clamp(52px, 6.6vw, 96px); font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 18px rgba(20, 4, 12, .6) }
+  p { margin: 8px 0 22px; font-size: 20px; font-weight: 600; text-shadow: 0 1px 3px rgba(20, 4, 12, .9), 0 0 14px rgba(20, 4, 12, .8) }
+  p::first-letter { text-transform: uppercase }
+  input { width: 100%; padding: 15px 20px; border: 1px solid rgba(255, 143, 176, .45); border-radius: 14px; background: rgba(34, 12, 24, .82); color: inherit; font: inherit; font-size: 17px; outline: none }
+  input::placeholder { color: rgba(255, 224, 233, .74) }
+  input:focus { border-color: #ff8fb0; box-shadow: 0 0 0 3px rgba(255, 143, 176, .35) }
+</style>
+</head>
+<body>
+<video src="home.mp4" poster="sub-still.jpg" autoplay muted loop playsinline disablepictureinpicture></video>
+<main>
+  <time id="t"></time>
+  <p id="d"></p>
+  <form action="https://www.google.com/search"><input name="q" placeholder="Поиск в Google" aria-label="Поиск в Google" autocomplete="off" autofocus></form>
+</main>
+<script>
+  const v = document.querySelector("video");
+  function tick() {
+    const n = new Date();
+    t.textContent = n.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" });
+    d.textContent = n.toLocaleDateString("ru", { weekday: "long", day: "numeric", month: "long" });
+    setTimeout(tick, 60000 - n % 60000 + 20);
+  }
+  tick();
+  // nothing plays while the tab is in the background
+  document.addEventListener("visibilitychange", () => document.hidden ? v.pause() : v.play().catch(() => {}));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); }
+</script>
+</body>
+</html>

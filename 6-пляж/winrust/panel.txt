@@ -1,0 +1,12 @@
+fill=2
+shape=12
+split=0
+border=2
+glow=0
+motif=0
+motif_alpha=0
+gap=4
+wide=0
+menus=0
+scene=3
+folders=3

@@ -1,0 +1,7 @@
+bg=0A1024
+line=26345E
+hover=151F40
+active=22315F
+accent=8FA6FF
+text=EAF0FF
+dim=95A5CF

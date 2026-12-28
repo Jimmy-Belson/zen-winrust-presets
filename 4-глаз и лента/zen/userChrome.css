@@ -1,0 +1,294 @@
+/* Zen: tabs on top + eye and red thread, live frame.
+   To undo: delete this file (or rename it) and restart Zen.
+   Compact mode, popups and customize mode keep Zen's stock layout. */
+
+:root {
+  --ttop-height: 42px;
+  --ttop-tab: 34px;
+  --ttop-caption: 140px;
+}
+
+/* ---------- Your Name, eye and red thread ---------- */
+:root {
+  --toolbox-textcolor: #ecf2ff !important;
+  --toolbar-color: #ecf2ff !important;
+  --zen-primary-color: #ee6f86 !important;
+  --mod-cleanedurlbar-customcolor: hsl(223 62 10) !important;
+  --mod-cleanedurlbar-customselectcolor: rgba(196, 62, 90, .60) !important;
+  --live-top: 118px;   /* height of the live strip above the page */
+  --live-side: 16px;   /* width of the live strips beside the page */
+}
+#zen-browser-background::after,
+#zen-toolbar-background::after {
+  background: url("sub-still.jpg") center top / cover no-repeat, #0a1530 !important;
+  opacity: 1 !important;
+}
+#zen-browser-background::before, #zen-browser-background > .zen-browser-grain { display: none !important; }
+.browserSidebarContainer { --zen-transparent-browser-background: transparent !important; }
+
+/* userChrome cannot use ::part(), but plain selectors reach into shadow trees;
+   the variables limit this to the tab strip. */
+slot[part="items-wrapper"] {
+  flex-direction: var(--ttop-dir, inherit) !important;
+  align-items: var(--ttop-align, normal) !important;
+}
+
+/* ---------- tabs on top ---------- */
+:root[zen-sidebar-expanded="true"]:not([zen-compact-mode="true"], [customizing], [popup-window], [zen-little-window], [inDOMFullscreen="true"]) {
+  & #browser {
+    flex-direction: column !important;
+  }
+
+  & #navigator-toolbox {
+    flex-direction: row !important;
+    align-items: center;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: var(--ttop-height) !important;
+    min-height: var(--ttop-height) !important;
+    flex: none !important;
+    padding: 0 var(--ttop-caption) 0 8px !important;
+    gap: 6px;
+    -moz-window-dragging: drag;
+  }
+
+  & #zen-sidebar-splitter { display: none !important; }
+  /* the hidden Alt menu bar must not take width in the row */
+  & #toolbar-menubar:is([autohide], [inactive]) { position: absolute !important; }
+  /* grid, because orient="vertical" pins flex-direction to column */
+  & #tabbrowser-tabs {
+    display: grid !important;
+    grid-template: 100% / max-content minmax(0, 1fr) !important;
+    grid-gap: 6px !important;
+    align-items: center;
+    justify-content: stretch !important;
+    & > #zen-essentials { grid-area: 1 / 1; }
+    & > #zen-tabs-wrapper { grid-area: 1 / 2; }
+  }
+
+  & #zen-sidebar-top-buttons {
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+    max-width: fit-content !important;
+  }
+
+  & :is(#titlebar, #TabsToolbar, .toolbar-items, #TabsToolbar-customization-target, #tabbrowser-tabs) {
+    flex-direction: row !important;
+    align-items: center;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 100% !important;
+  }
+
+  & #tabbrowser-tabs { --tab-min-height: var(--ttop-tab) !important; }
+  & #TabsToolbar-customization-target::after { display: none !important; }
+
+  /* essentials: a row of icons on the left */
+  & #zen-essentials {
+    flex: none;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    --tab-min-height: var(--ttop-tab) !important;
+  }
+  & .zen-essentials-container:not([hidden="true"]) {
+    position: static !important;
+    display: flex !important;
+    flex-direction: row !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    & .tabbrowser-tab { width: 44px !important; flex: none !important; }
+  }
+
+  /* the strip */
+  & #zen-tabs-wrapper {
+    position: relative;
+    display: block !important;
+    flex: 1 1 100% !important;
+    align-self: stretch;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  & #tabbrowser-arrowscrollbox { height: 100% !important; }
+
+  & zen-workspace {
+    inset: 0 !important;
+    margin: 0 !important;
+    justify-content: flex-start !important;
+    flex-direction: row !important;
+    align-items: center;
+    width: 100% !important;
+    padding-top: 0 !important;
+    & > .zen-current-workspace-indicator { display: none !important; }
+    & > arrowscrollbox {
+      flex: 1 1 0 !important;
+      width: 100% !important;
+      max-width: none !important;
+      min-width: 0 !important;
+      --ttop-dir: row;
+      --ttop-align: center;
+      height: 100%;
+      flex-direction: row !important;
+      &::before, &::after { display: none !important; }
+    }
+  }
+
+  & .zen-workspace-tabs-section:not(.zen-essentials-container, .zen-current-workspace-indicator) {
+    flex-direction: row !important;
+    align-items: center;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+  & .zen-workspace-normal-tabs-section { flex: 1 1 0 !important; height: 100%; justify-content: flex-start !important; }
+  & .zen-workspace-pinned-tabs-section { flex: 0 1 auto !important; height: 100%; }
+  & .zen-workspace-empty-space, & zen-sidebar-notification { display: none !important; }
+
+  & .zen-workspace-tabs-section .tabbrowser-tab:not([zen-essential="true"], [zen-glance-tab]) {
+    flex: 1 1 200px !important;
+    min-width: 46px !important;
+    max-width: 220px !important;
+    height: var(--ttop-tab);
+  }
+
+  & .pinned-tabs-container-separator {
+    flex: none;
+    width: 1px !important;
+    height: 18px !important;
+    margin: 0 6px !important;
+    padding: 0 !important;
+    background: light-dark(rgba(0, 0, 0, .2), rgba(255, 255, 255, .2));
+    & > * { display: none !important; }
+  }
+  & [hide-separator] .pinned-tabs-container-separator { display: none !important; }
+
+  /* folders: label, then its tabs in the same row */
+  & zen-folder {
+    flex-direction: row !important;
+    align-items: center;
+    flex: 0 1 auto !important;
+    height: var(--ttop-tab) !important;
+    min-width: 0;
+    margin: 0 !important;
+    & > .tab-group-label-container {
+      width: auto !important;
+      min-width: 44px;
+      max-width: 170px;
+      height: var(--ttop-tab) !important;
+    }
+    & > .tab-group-container {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center;
+      flex: 0 1 auto !important;
+      min-width: 0;
+      height: var(--ttop-tab) !important;
+      margin: 0 !important;
+      & > * { margin-inline-start: 0 !important; margin-block: 0 !important; }
+      & > .zen-tab-group-start { display: none !important; }
+      & > .tabbrowser-tab { flex: 0 1 160px !important; width: 160px !important; }
+    }
+    &[collapsed] > .tab-group-container > :not([folder-active="true"]) { display: none !important; }
+  }
+
+  /* new-tab "+" */
+  & #tabbrowser-arrowscrollbox-periphery {
+    flex: none;
+    width: 34px !important;
+    justify-self: start;
+    margin: 0 !important;
+    order: 5 !important;
+  }
+  & #tabs-newtab-button {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: var(--ttop-tab) !important;
+    padding: 0 !important;
+    justify-content: center;
+    & > :is(.toolbarbutton-text, .zen-newtab-sublabel-anchor) { display: none !important; }
+    & > .toolbarbutton-icon { margin: 0 !important; }
+  }
+
+  /* library / spaces / create: right end of the strip */
+  & #zen-sidebar-foot-buttons {
+    flex: none;
+    width: auto !important;
+    max-width: 260px;
+    flex-direction: row !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  & #zen-media-controls-toolbar { flex: none; width: auto !important; }
+
+  /* window buttons sit in the nav bar: lift them to the tab row */
+  & #nav-bar .titlebar-buttonbox-container {
+    position: fixed !important;
+    top: 0;
+    right: 0;
+    height: var(--ttop-height) !important;
+    margin: 0 !important;
+    z-index: 10;
+  }
+
+  & #zen-appcontent-wrapper { flex: 1 1 0 !important; min-height: 0; }
+  & #zen-tabbox-wrapper { margin-inline: var(--live-side) !important; }
+}
+
+/* ---------- polish ---------- */
+#PersonalToolbar .bookmark-item:not(:hover, [open]) { background: transparent !important; box-shadow: none !important; }
+#tabbrowser-tabs .tabbrowser-tab {
+  &[visuallyselected] > .tab-stack > .tab-background {
+    background: linear-gradient(120deg, rgba(48, 98, 196, .66), rgba(196, 52, 86, .56)) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 170, 186, .40) !important;
+  }
+}
+
+/* ---------- smoothness ---------- */
+/* Zen opens and closes tabs by animating their height, for a vertical list; in a row the strip jumps */
+:root[zen-sidebar-expanded="true"]:not([zen-compact-mode="true"]) #tabbrowser-tabs .tabbrowser-tab { margin-bottom: 0 !important; }
+#urlbar, #urlbar .urlbar-background, findbar { backdrop-filter: none !important; }
+/* solid instead of blurred glass, so text stays readable over the picture */
+#urlbar:is([open], [zen-floating-urlbar="true"]) .urlbar-background, findbar { background: #0a1530 !important; opacity: 1 !important; }
+
+/* ---------- live wallpaper, fitted to Zen ----------
+   Three small pictures around the page (above, left, right), on every tab.
+   The big picture is a real video on the home page; the empty tab shows a sharp still.
+   Fullscreen video, small link windows and compact mode: nothing moves. */
+@media not (prefers-reduced-motion: reduce) {
+  :root:not([inDOMFullscreen="true"], [zen-little-window], [zen-compact-mode="true"], [popup-window]) #zen-browser-background {
+    &::before, & > .zen-browser-grain::before, & > .zen-browser-grain::after {
+      content: "" !important;
+      display: block !important;
+      position: absolute !important;
+      z-index: 1 !important;
+      opacity: 1 !important;
+      transition: none !important;
+      image-rendering: auto !important;
+    }
+    & > .zen-browser-grain { display: block !important; background: none !important; }
+    &::before {
+      inset: 0 0 auto 0 !important;
+      height: var(--live-top) !important;
+      background: url("sub-top.webp") center top / cover no-repeat !important;
+    }
+    & > .zen-browser-grain::before {
+      inset: var(--live-top) auto 0 0 !important;
+      width: var(--live-side) !important;
+      background: url("sub-left.webp") left top / var(--live-side) auto repeat-y !important;
+    }
+    & > .zen-browser-grain::after {
+      inset: var(--live-top) 0 0 auto !important;
+      width: var(--live-side) !important;
+      background: url("sub-right.webp") right top / var(--live-side) auto repeat-y !important;
+    }
+  }
+}

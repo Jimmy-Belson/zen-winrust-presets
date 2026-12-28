@@ -1,0 +1,16 @@
+fill=2
+shape=9
+split=1
+link=1
+knot1=1
+knot2=4
+wind=25
+border=2
+glow=15
+motif=6
+motif_alpha=100
+gap=4
+wide=0
+menus=0
+scene=1
+folders=1

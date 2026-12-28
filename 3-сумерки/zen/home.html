@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Главная</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  html, body { height: 100%; overflow: hidden; background: #17122e; color: #fff6f2; font: 16px "Segoe UI", system-ui, sans-serif }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top }
+  main { position: fixed; left: 5vw; bottom: 9vh; width: min(440px, 86vw) }
+  time { display: block; font-size: clamp(56px, 8vw, 112px); font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 18px rgba(30, 16, 52, .6) }
+  p { margin: 8px 0 22px; font-size: 20px; font-weight: 600; text-shadow: 0 1px 3px rgba(30, 16, 52, .9), 0 0 14px rgba(30, 16, 52, .8) }
+  p::first-letter { text-transform: uppercase }
+  input { width: 100%; padding: 15px 20px; border: 1px solid rgba(255, 214, 200, .34); border-radius: 14px; background: rgba(27, 20, 54, .82); color: inherit; font: inherit; font-size: 17px; outline: none }
+  input::placeholder { color: rgba(246, 226, 236, .74) }
+  input:focus { border-color: #f0a982; box-shadow: 0 0 0 3px rgba(240, 169, 130, .35) }
+</style>
+</head>
+<body>
+<video src="home.mp4" poster="sub-still.jpg" autoplay muted loop playsinline disablepictureinpicture></video>
+<main>
+  <time id="t"></time>
+  <p id="d"></p>
+  <form action="https://www.google.com/search"><input name="q" placeholder="Поиск в Google" aria-label="Поиск в Google" autocomplete="off" autofocus></form>
+</main>
+<script>
+  const v = document.querySelector("video");
+  function tick() {
+    const n = new Date();
+    t.textContent = n.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" });
+    d.textContent = n.toLocaleDateString("ru", { weekday: "long", day: "numeric", month: "long" });
+    setTimeout(tick, 60000 - n % 60000 + 20);
+  }
+  tick();
+  // nothing plays while the tab is in the background
+  document.addEventListener("visibilitychange", () => document.hidden ? v.pause() : v.play().catch(() => {}));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); }
+</script>
+</body>
+</html>

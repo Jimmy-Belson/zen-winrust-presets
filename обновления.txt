@@ -1,0 +1,2 @@
+# откуда приложение берёт обновления: логин/репозиторий на GitHub
+Jimmy-Belson/zen-winrust-presets

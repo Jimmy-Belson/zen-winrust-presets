@@ -1,0 +1,10 @@
+fill=2
+shape=0
+split=0
+border=2
+glow=20
+motif=1
+motif_alpha=40
+gap=4
+wide=0
+menus=0
