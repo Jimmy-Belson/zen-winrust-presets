@@ -26,6 +26,21 @@ class Kit {
     } catch (IOException) { return "lost"; } catch (UnauthorizedAccessException) { return "lost"; }
   }
 
+  // ---- WinRust renews itself once an hour and would put its plain programs over ours: with ours in place that is off
+  const string Arp = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinRust";
+  string Fake { get { return Path.Combine(Prog, "auto.txt"); } } // tests
+  string Mark { get { return Path.Combine(Kept, "автообновление было включено.txt"); } }
+  /// Whether WinRust renews itself.
+  public bool Auto() { try { if (Dry) return !File.Exists(Fake) || File.ReadAllText(Fake) != "0"; using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Arp)) return k != null && !0.Equals(k.GetValue("AutoUpdate")); } catch (Exception) { return false; } }
+  void Renew(bool on) {
+    if (Dry) { File.WriteAllText(Fake, on ? "1" : "0"); return; }
+    var exe = Path.Combine(Prog, @"WinRust\WinRust.exe"); if (File.Exists(exe)) try { using (var p = Process.Start(new ProcessStartInfo(exe, "autoupdate " + (on ? "on" : "off")) { UseShellExecute = false, CreateNoWindow = true })) p.WaitForExit(20000); } catch (System.ComponentModel.Win32Exception) { }
+    if (Auto() != on) try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Arp, true)) if (k != null) k.SetValue("AutoUpdate", on ? 1 : 0, Microsoft.Win32.RegistryValueKind.DWord); } catch (Exception) { }
+  }
+  /// Off while ours are in place; on again with the plain ones, if it was on before.
+  void Hold(bool back) { try { if (back) { if (File.Exists(Mark)) { Renew(true); File.Delete(Mark); } } else if (Auto()) { Directory.CreateDirectory(Kept); File.WriteAllText(Mark, "Вернётся вместе с прежними программами WinRust."); Renew(false); } } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+  public string Work(bool back) { var err = Swap(back); if (err == null) Hold(back); return err; }
+
   /// Asks Windows for the permission and runs `Work` there; null = done, else what went wrong.
   public string Elevate(bool back) {
     var log = Path.Combine(Path.GetTempPath(), "presets-" + Guid.NewGuid().ToString("N") + ".txt"); var me = System.Reflection.Assembly.GetExecutingAssembly().Location;
@@ -45,7 +60,7 @@ class Kit {
     for (int n = 0; n < 16; n++) { if (items.Select((i, k) => !ran[k] || Running(i).Count > 0).All(x => x)) break; Thread.Sleep(1000); }
     Thread.Sleep(6000); return items.Select((i, k) => !ran[k] || Running(i).Count > 0).All(x => x);
   }
-  public string Work(bool back) {
+  string Swap(bool back) {
     var items = Items.Where(i => File.Exists(Dst(i))).ToArray(); if (items.Length == 0 || items[0] != Items[0]) return "WinRust не найден."; if (Installed() != Version) return "Установлена другая версия WinRust, нужна " + Version + ".";
     Func<Item, string> from = i => Path.Combine(back ? Kept : Src, i.Name + ".exe"); if (back) items = items.Where(i => File.Exists(from(i))).ToArray(); if (items.Length == 0) return "Прежних программ нет в папке «программы\\прежние».";
     if (!back) foreach (var i in items) if (Hash(from(i)) != i.Hash) return "Файл " + i.Name + ".exe в папке «программы» повреждён.";

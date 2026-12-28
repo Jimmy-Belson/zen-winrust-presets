@@ -203,8 +203,8 @@ class Main : Window {
   bool refused, told; // the programs were not wanted, or it was said that there is no WinRust: once is enough
   /// Whether the two programs of WinRust are to be put in with this preset.
   bool Ask() {
-    if (!E.W.On("panel") || refused) return false; var st = E.K.State();
-    if (st == "can") { bool yes = MessageBox.Show(this, "Формы панели, узлы и закат в окнах рисуют наши версии двух программ WinRust: панели и проводника.\n\nПоставить их вместо обычных? Прежние сохранятся в папке «программы\\прежние». Windows спросит разрешение, панель и рабочий стол перезапустятся.\n\n«Нет»: поменяется всё остальное.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes; refused = !yes; return yes; }
+    if (!E.W.On("panel") || refused) return false; var st = E.K.State(); if (st == "ready") return E.K.Auto(); // ours, but WinRust would renew itself over them
+    if (st == "can") { bool yes = MessageBox.Show(this, "Формы панели, узлы и закат в окнах рисуют наши версии двух программ WinRust: панели и проводника.\n\nПоставить их вместо обычных? Прежние сохранятся в папке «программы\\прежние». Windows спросит разрешение, панель и рабочий стол перезапустятся. Автообновление WinRust выключится, иначе оно убрало бы оформление.\n\n«Нет»: поменяется всё остальное.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes; refused = !yes; return yes; }
     if (told) return false;
     if (st == "none") { told = true; if (MessageBox.Show(this, "На этом компьютере нет WinRust, поэтому панель и проводник останутся обычными. Остальное поменяется.\n\nОткрыть страницу WinRust " + Kit.Version + "? После установки нажмите пресет ещё раз.", Title, MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes) Process.Start(Kit.Page); }
     else if (st == "other") { told = true; MessageBox.Show(this, "Наши панель и проводник сделаны для WinRust " + Kit.Version + ", а здесь другая версия. Цвета панели поменяются, а формы, узлы и закат не появятся.", Title, MessageBoxButton.OK, MessageBoxImage.Information); }
