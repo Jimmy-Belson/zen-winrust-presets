@@ -1,5 +1,5 @@
 ﻿# files.txt: the version and the sums of everything the program keeps up to date. Run after every change, before the push.
-param([string]$Root = $PSScriptRoot, [string]$Version = (Get-Date -Format 'yyyy.MM.dd'))
+param([string]$Root = "$(Split-Path $PSScriptRoot)\app", [string]$Version = (Get-Date -Format 'yyyy.MM.dd'))
 $skip = 'files.txt', 'README.md', '.gitattributes', '.gitignore', 'make-list.ps1'
 $r = (Resolve-Path $Root).Path.TrimEnd('\'); $out = "version $Version`n"
 Get-ChildItem $r -Recurse -File | Where-Object {

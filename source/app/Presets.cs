@@ -115,9 +115,26 @@ class Main : Window {
     Refresh(); Go(0); Idle(); Closing += (s, a) => { if (busy) { a.Cancel = true; status.Text = "Подождите, пресет ещё ставится…"; } };
     Activated += (s, a) => { if (!busy) Refresh(); };
     // asked once, in the background; without the net nothing is said
-    U = new Upd { Root = E.Root, Feed = Feed }; Loaded += (s, a) => Task.Factory.StartNew(() => U.Look()).ContinueWith(t => { if (t.IsFaulted) { var x = t.Exception; return; } if (t.Result) { newer.Visibility = Visibility.Visible; if (!busy) status.Text = "Есть обновление " + U.Version + "."; } }, TaskScheduler.FromCurrentSynchronizationContext());
+    U = new Upd { Root = E.Root, Feed = Feed }; Loaded += (s, a) => Task.Factory.StartNew(() => all.Count > 0 && U.Look()).ContinueWith(t => { if (t.IsFaulted) { var x = t.Exception; return; } if (t.Result) { newer.Visibility = Visibility.Visible; if (!busy) status.Text = "Есть обновление " + U.Version + "."; } }, TaskScheduler.FromCurrentSynchronizationContext());
   }
-  public static string Feed; Upd U; Button newer; public bool again;
+  public static string Feed; Upd U; Button newer; public bool again; public string Place;
+  public static string Home { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Пресеты Zen и WinRust"); } }
+  /// The program was downloaded alone: it fetches the presets into Documents and goes on from there.
+  FrameworkElement Welcome() {
+    bool there = File.Exists(Path.Combine(Home, "Пресеты.exe")) && !string.Equals(E.Root.TrimEnd((char)92), Home, StringComparison.OrdinalIgnoreCase);
+    var s = new StackPanel { Width = 560, Margin = new Thickness(12, 40, 12, 24) }; s.Children.Add(new TextBlock { Text = there ? "Пресеты уже есть на этом компьютере" : "Осталось скачать пресеты", FontSize = 26, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+    var t = new TextBlock { Text = there ? "Они лежат в папке «Документы», «Пресеты Zen и WinRust». Откройте приложение оттуда или из меню «Пуск»." : "Картинки, видео, указатели, звуки, панель и проводник скачаются с GitHub, это около 180 МБ. Всё ляжет в папку «Документы», «Пресеты Zen и WinRust», а приложение появится в меню «Пуск».", FontSize = 15, LineHeight = 23, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 22) }; t.SetResourceReference(TextBlock.ForegroundProperty, "dim"); s.Children.Add(t);
+    var b = Flat(there ? "Открыть" : "Скачать пресеты", true); b.FontSize = 15; b.Padding = new Thickness(22, 10, 22, 11); b.HorizontalAlignment = HorizontalAlignment.Left; s.Children.Add(b);
+    b.Click += (o, a) => { if (busy) return; if (there) { Place = Home; again = true; Close(); return; } b.IsEnabled = false; Action<string> say = x => Dispatcher.BeginInvoke(new Action(() => status.Text = x));
+      Work("Смотрю список файлов…", () => { var err = Fetch(Home, say); if (err == null) { Link(Path.Combine(Home, "Пресеты.exe")); Place = Home; again = true; } return err; }, "Готово."); var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) }; wait.Tick += (x, y) => { if (busy) return; wait.Stop(); b.IsEnabled = true; if (again) Close(); }; wait.Start(); };
+    return s;
+  }
+  public static string Fetch(string to, Action<string> say) {
+    try { Directory.CreateDirectory(to); var u = new Upd { Root = to, Feed = Feed }; if (u.Look()) { var err = u.Take(say); if (err != null) return err; } return null; }
+    catch (System.Net.WebException e) { return "GitHub не отвечает, проверьте интернет: " + e.Message; } catch (IOException e) { return "Не получилось: " + e.Message; } catch (UnauthorizedAccessException e) { return "Не получилось: " + e.Message; }
+  }
+  /// A shortcut in the Start menu.
+  static void Link(string exe) { if (Feed != null) return; try { var k = Type.GetTypeFromProgID("WScript.Shell"); dynamic sh = Activator.CreateInstance(k); dynamic l = sh.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Пресеты Zen и WinRust.lnk")); l.TargetPath = exe; l.WorkingDirectory = Path.GetDirectoryName(exe); l.Description = "Пресеты для Zen, WinRust и Windows"; l.Save(); } catch (Exception) { } }
   void Update() {
     if (busy) return; var mb = U.Bytes / 1048576.0; if (MessageBox.Show(this, "Обновление " + U.Version + ": файлов " + U.News.Count + ", " + (mb < 1 ? "меньше 1" : mb.ToString("0")) + " МБ." + (U.Kept > 0 ? "\n\nФайлы, которые вы меняли сами, останутся вашими: " + U.Kept + "." : "") + "\n\nСкачать и поставить? Приложение откроется заново.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
     Action<string> say = x => Dispatcher.BeginInvoke(new Action(() => status.Text = x));
@@ -140,11 +157,11 @@ class Main : Window {
     if (busy) return; busy = true; status.Text = text; Mouse.OverrideCursor = Cursors.AppStarting; foreach (var c in parts) c.IsEnabled = false; own.IsEnabled = false; foreach (var c in cards) c.Go.IsEnabled = false;
     Task.Factory.StartNew(f).ContinueWith(t => { busy = false; Mouse.OverrideCursor = null; foreach (var c in parts) c.IsEnabled = true; Refresh(); status.Text = t.IsFaulted ? "Не получилось: " + t.Exception.InnerException.Message : t.Result ?? done; if (page == 1) page1.Show(Worn()); }, TaskScheduler.FromCurrentSynchronizationContext());
   }
-  void Idle() { status.Text = E.Profile == null && all.Count > 0 && E.W.On("zen") ? "Zen не найден: пресет поменяет всё, кроме браузера." : all.Count == 0 ? "Рядом с программой нет папок с пресетами." : "Браузер Zen перезапустится сам, остальное сменится сразу."; }
+  void Idle() { status.Text = E.Profile == null && all.Count > 0 && E.W.On("zen") ? "Zen не найден: пресет поменяет всё, кроме браузера." : all.Count == 0 ? "" : "Браузер Zen перезапустится сам, остальное сменится сразу."; }
 
   void Refresh() {
     var fresh = E.Load(); var now = E.Current(fresh);
-    if (all == null || !fresh.Select(p => p.Key + p.Title + p.About).SequenceEqual(all.Select(p => p.Key + p.Title + p.About))) { all = fresh; cards.Clear(); list.Children.Clear(); foreach (var p in all) { var c = Make(p); cards.Add(c); list.Children.Add(c.Box); } now = E.Current(all); } else now = now == null ? null : all.First(p => p.Key == now.Key);
+    if (all == null || !fresh.Select(p => p.Key + p.Title + p.About).SequenceEqual(all.Select(p => p.Key + p.Title + p.About))) { all = fresh; cards.Clear(); list.Children.Clear(); foreach (var p in all) { var c = Make(p); cards.Add(c); list.Children.Add(c.Box); } if (all.Count == 0) list.Children.Add(Welcome()); now = E.Current(all); } else now = now == null ? null : all.First(p => p.Key == now.Key);
     cur = now; Marks();
   }
   void Marks() {
@@ -215,8 +232,9 @@ static class Program {
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
   // Without arguments: the window. "--apply 3": switch at once, for a hotkey or a shortcut.
   [STAThread] static int Main(string[] a) {
-    var e = new Engine { Root = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) }; string apply = null, work = null; bool own = false, back = false, upd = false, restart = false;
-    for (int i = 0; i < a.Length; i++) { var v = i + 1 < a.Length ? a[i + 1] : null; if (a[i] == "--apply") { apply = v; i++; } else if (a[i] == "--root") { e.Root = v; i++; } else if (a[i] == "--profile") { e.Profile = v; i++; } else if (a[i] == "--winrust") { e.WrData = v; e.WrUser = v; i++; } else if (a[i] == "--leave-zen") e.LeaveZen = true; else if (a[i] == "--hive") { e.W.Hive = v; e.W.Dry = true; i++; } else if (a[i] == "--own") own = true; else if (a[i] == "--programs" || a[i] == "--programs-back") { back = a[i] != "--programs"; work = v ?? ""; i++; } else if (a[i] == "--prog") { e.K.Prog = v; e.K.Dry = true; i++; } else if (a[i] == "--known") { e.K.Known = v; i++; } else if (a[i] == "--feed") { global::Main.Feed = v; i++; } else if (a[i] == "--update") upd = true; }
+    var e = new Engine { Root = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) }; string apply = null, work = null; bool own = false, back = false, upd = false, restart = false; string fetch = null, place = null;
+    for (int i = 0; i < a.Length; i++) { var v = i + 1 < a.Length ? a[i + 1] : null; if (a[i] == "--apply") { apply = v; i++; } else if (a[i] == "--root") { e.Root = v; i++; } else if (a[i] == "--profile") { e.Profile = v; i++; } else if (a[i] == "--winrust") { e.WrData = v; e.WrUser = v; i++; } else if (a[i] == "--leave-zen") e.LeaveZen = true; else if (a[i] == "--hive") { e.W.Hive = v; e.W.Dry = true; i++; } else if (a[i] == "--own") own = true; else if (a[i] == "--programs" || a[i] == "--programs-back") { back = a[i] != "--programs"; work = v ?? ""; i++; } else if (a[i] == "--prog") { e.K.Prog = v; e.K.Dry = true; i++; } else if (a[i] == "--known") { e.K.Known = v; i++; } else if (a[i] == "--feed") { global::Main.Feed = v; i++; } else if (a[i] == "--update") upd = true; else if (a[i] == "--fetch") { fetch = v; i++; } }
+    if (fetch != null) { var m = global::Main.Fetch(fetch, t => { }) ?? "ok"; File.WriteAllText(Path.Combine(fetch, "update.log"), m); return m == "ok" ? 0 : 1; }
     if (upd) { var u = new Upd { Root = e.Root, Feed = global::Main.Feed }; string m; try { m = !u.Look() ? "new 0 kept " + u.Kept : (u.Take(t => { }) ?? "updated " + u.News.Count + " kept " + u.Kept + " to " + u.Version); } catch (Exception x) { m = "error " + x.Message; } File.WriteAllText(Path.Combine(e.Root, "update.log"), m); return m.StartsWith("error") ? 1 : 0; }
     Upd.Sweep(e.Root); e.K.Root = e.Root; if (work == "" && back) { var err = e.K.Elevate(true); MessageBox.Show(err ?? "Прежние программы WinRust возвращены.", "Пресеты Zen и WinRust"); return err == null ? 0 : 1; }
     if (work != null) { string r; try { r = e.K.Work(back) ?? "ok"; } catch (Exception x) { r = "Не получилось: " + x.Message; } File.WriteAllText(work, r); return r == "ok" ? 0 : 1; }
@@ -225,7 +243,7 @@ static class Program {
     if (apply != null) { var all = e.Load(); var p = all.FirstOrDefault(x => x.Key.StartsWith(apply + "-")); var err = p == null ? "Нет пресета с номером " + apply + "." : e.Apply(p, all, t => { }); if (err == null) return 0; if (e.LeaveZen) { Console.Error.WriteLine(err); return 1; } MessageBox.Show(err, "Пресеты Zen и WinRust", MessageBoxButton.OK, MessageBoxImage.Warning); return 1; }
     bool first; using (new Mutex(true, "Local\\ZenWinRustPresets" + (e.LeaveZen ? "Test" : ""), out first)) {
       if (!first) { var me = Process.GetCurrentProcess(); foreach (var o in Process.GetProcessesByName(me.ProcessName)) if (o.Id != me.Id && o.MainWindowHandle != IntPtr.Zero) { ShowWindow(o.MainWindowHandle, 9); SetForegroundWindow(o.MainWindowHandle); } return 0; }
-      var w = new Main(e); new Application().Run(w); restart = w.again; }
-    if (restart) Process.Start(Path.Combine(e.Root, "Пресеты.exe")); return 0;
+      var w = new Main(e); new Application().Run(w); restart = w.again; place = w.Place ?? e.Root; }
+    if (restart) Process.Start(new ProcessStartInfo(Path.Combine(place, "Пресеты.exe")) { WorkingDirectory = place, UseShellExecute = true }); return 0;
   }
 }
